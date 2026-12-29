@@ -12,30 +12,15 @@ class Payment extends Model
 
     protected $fillable = [
         'booking_id',
-        'metode',
-        'jumlah',
-        'bukti_path',
-        'status',
-        'verified_by',
-        'verified_at',
-        'catatan',
+        'metode_pembayaran',
+        'nominal',
+        'bukti_bayar_path',
+        'status_verifikasi',
+        'catatan_admin',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'jumlah' => 'decimal:2',
-            'verified_at' => 'datetime',
-        ];
-    }
 
     public function booking(): BelongsTo
     {
-        return $this->belongsTo(Booking::class, 'booking_id');
-    }
-
-    public function verifier(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'verified_by');
+        return $this->belongsTo(Booking::class);
     }
 }

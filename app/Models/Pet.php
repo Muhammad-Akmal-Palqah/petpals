@@ -12,32 +12,25 @@ class Pet extends Model
     use HasFactory;
 
     protected $fillable = [
-        'owner_id',
+        'user_id',
         'nama',
-        'spesies',
+        'jenis',
         'ras',
-        'usia',
-        'berat_kg',
-        'riwayat_vaksin',
+        'umur',
+        'berat_badan',
+        'status_vaksin',
         'pola_makan',
-        'karakter_khusus',
+        'catatan_khusus',
+        'foto_path',
     ];
 
-    protected function casts(): array
+    public function user(): BelongsTo
     {
-        return [
-            'usia' => 'integer',
-            'berat_kg' => 'decimal:2',
-        ];
-    }
-
-    public function owner(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'owner_id');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function bookings(): HasMany
     {
-        return $this->hasMany(Booking::class, 'pet_id');
+        return $this->hasMany(Booking::class);
     }
 }
