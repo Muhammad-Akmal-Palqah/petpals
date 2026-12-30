@@ -109,7 +109,7 @@
 
         <form action="{{ route('register.post') }}" method="POST" class="space-y-4">
             @csrf
-            @php $selectedRole = old('role', 'PEMILIK'); @endphp
+            @php $selectedRole = old('role', $defaultRole ?? 'PEMILIK'); @endphp
             <input type="hidden" name="role" id="roleInput" value="{{ $selectedRole }}">
 
             {{-- Toggle Pilihan Peran --}}

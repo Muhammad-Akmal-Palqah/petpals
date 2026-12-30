@@ -20,8 +20,8 @@
             : $fallbackPhotos[$i];
     }
 
-    $reviewCount = max($reviews->count(), 12);
-    $kapasitas = $caretaker->kapasitas_maksimal ?? 3;
+    $reviewCount = $reviews->count();
+    $kapasitas = $caretaker->kapasitas_maks ?? 3;
 @endphp
 
 <section class="py-6 sm:py-9 bg-[#F8FAFC] pb-24 lg:pb-14">
@@ -56,7 +56,7 @@
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-600">
                     <span class="font-extrabold text-slate-900">
                         <span class="text-orange-500">★</span> {{ number_format($caretaker->rating_rata, 1) }}
-                        <span class="font-medium text-slate-500 underline">({{ $reviewCount }} Ulasan Positif)</span>
+                        <span class="font-medium text-slate-500 underline">({{ $reviewCount }} Ulasan Terverifikasi)</span>
                     </span>
                     <span>•</span>
                     <span>📍 {{ $caretaker->kecamatan }}, {{ $caretaker->kota }}</span>
@@ -111,7 +111,7 @@
                     </div>
 
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        {{ $caretaker->deskripsi ?? 'Halo Pawrents! Saya menyediakan rumah pribadi yang hangat, aman, dan 100% bebas dari sangkar atau kandang besi sempit. Di sini anabul diperlakukan layaknya keluarga sendiri, bebas bersantai di sofa empuk, dan bermain dengan pengawasan penuh.' }}
+                        {{ $caretaker->deskripsi ?: ($caretaker->bio ?? 'Halo Pawrents! Saya menyediakan rumah pribadi yang hangat, aman, dan 100% bebas dari sangkar atau kandang besi sempit. Di sini anabul diperlakukan layaknya keluarga sendiri, bebas bersantai di sofa empuk, dan bermain dengan pengawasan penuh.') }}
                     </p>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                         Untuk memastikan setiap anabul mendapatkan perhatian maksimal tanpa stres, kapasitas penginapan dibatasi maksimal {{ $kapasitas }} ekor per hari. Pemilik akan menerima pembaruan foto, video bermain, dan laporan makan via WhatsApp minimal 3 kali sehari.
@@ -229,11 +229,11 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2.5">
                                         <div class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-extrabold text-xs flex items-center justify-center">
-                                            {{ strtoupper(substr($review->booking->owner->nama, 0, 2)) }}
+                                            {{ strtoupper(substr($review->booking->owner->nama ?? 'PP', 0, 2)) }}
                                         </div>
                                         <div>
-                                            <p class="text-xs font-extrabold text-slate-900">{{ $review->booking->owner->nama }}</p>
-                                            <p class="text-[11px] text-slate-500">Pawrent dari {{ $review->booking->pet->nama }}</p>
+                                            <p class="text-xs font-extrabold text-slate-900">{{ $review->booking->owner->nama ?? 'Pet Parent' }}</p>
+                                            <p class="text-[11px] text-slate-500">Pawrent dari {{ $review->booking->pet->nama ?? 'Anabul' }} ({{ $review->booking->pet->jenis ?? 'Hewan Peliharaan' }})</p>
                                         </div>
                                     </div>
                                     <span class="text-xs text-orange-500 font-bold">{{ str_repeat('★', $review->rating) }}</span>
@@ -242,19 +242,10 @@
                                 <p class="text-[10px] text-slate-400">{{ $review->created_at->translatedFormat('d M Y') }}</p>
                             </div>
                         @empty
-                            <div class="rounded-2xl bg-slate-50 p-4 sm:p-5 border border-slate-100 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2.5">
-                                        <div class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-extrabold text-xs flex items-center justify-center">DK</div>
-                                        <div>
-                                            <p class="text-xs font-extrabold text-slate-900">Dian Kusuma</p>
-                                            <p class="text-[11px] text-slate-500">Pawrent dari Choco (Golden Retriever)</p>
-                                        </div>
-                                    </div>
-                                    <span class="text-xs text-orange-500 font-bold">★★★★★</span>
-                                </div>
-                                <p class="text-xs text-slate-700 leading-relaxed">
-                                    "Pertama kali ninggalin Choco 3 hari ke luar kota dan sempat cemas banget karena dia biasa tidur di ruang ber-AC. Di sini dia malah betah banget dan rutin dikirimi video tiap hari!"
+                            <div class="rounded-2xl bg-slate-50 p-6 border border-slate-100 text-center space-y-1.5">
+                                <p class="text-xs sm:text-sm font-extrabold text-slate-800">Belum Ada Ulasan Terverifikasi</p>
+                                <p class="text-xs text-slate-500">
+                                    Ulasan akan muncul setelah pemilik anabul menyelesaikan masa penitipan bersama {{ $caretaker->user->nama }}.
                                 </p>
                             </div>
                         @endforelse
@@ -407,20 +398,24 @@
     function recalculateTotal() {
         const startInput = document.getElementById('calcStartDate');
         const endInput = document.getElementById('calcEndDate');
+        const layananInput = document.querySelector('input[name="layanan"]:checked');
         if (!startInput || !endInput) return;
 
         const start = new Date(startInput.value);
         const end = new Date(endInput.value);
+        const layanan = layananInput ? layananInput.value : 'MENGINAP';
 
-        let diffDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-        if (isNaN(diffDays) || diffDays < 1) {
-            diffDays = 1;
+        let rawDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+        if (isNaN(rawDays) || rawDays < 0) {
+            rawDays = 0;
         }
 
+        const diffDays = layanan === 'DAYCARE' ? (rawDays + 1) : Math.max(1, rawDays);
         const subtotal = dailyRate * diffDays;
         const grandTotal = subtotal + serviceFee;
 
-        document.getElementById('durasiBadge').textContent = diffDays + ' Hari / Malam';
+        document.getElementById('durasiBadge').textContent =
+            diffDays + (layanan === 'DAYCARE' ? ' Hari Daycare' : ' Malam Menginap');
         document.getElementById('tarifFormulaText').textContent =
             'Tarif Penitipan (' + diffDays + ' x Rp ' + dailyRate.toLocaleString('id-ID') + ')';
         document.getElementById('subtotalText').textContent = 'Rp ' + subtotal.toLocaleString('id-ID');

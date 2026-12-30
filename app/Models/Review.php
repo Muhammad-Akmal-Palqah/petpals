@@ -14,12 +14,15 @@ class Review extends Model
         'booking_id',
         'rating',
         'ulasan',
+        'foto_path',
+        'sub_ratings',
     ];
 
     protected function casts(): array
     {
         return [
             'rating' => 'integer',
+            'sub_ratings' => 'array',
         ];
     }
 

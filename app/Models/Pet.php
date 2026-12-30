@@ -24,6 +24,13 @@ class Pet extends Model
         'foto_path',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'berat_badan' => 'decimal:2',
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -31,6 +38,6 @@ class Pet extends Model
 
     public function bookings(): HasMany
     {
-        return $this->hasMany(Booking::class);
+        return $this->hasMany(Booking::class, 'pet_id');
     }
 }

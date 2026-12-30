@@ -129,11 +129,11 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     @foreach ([
-                        ['Kebersihan & Sirkulasi Udara', 'Bebas bau pesing & higienis', 'bg-teal-50 text-teal-600'],
-                        ['Laporan Foto & Video WA', 'Kejujuran & pembaruan berkala', 'bg-sky-50 text-sky-600'],
-                        ['Keramahan & Kasih Sayang', 'Sikap hangat & perhatian penuh', 'bg-orange-50 text-orange-500'],
-                        ['SOP Pakan & Bebas Kandang', 'Jadwal makan tepat & ruang bebas', 'bg-emerald-50 text-emerald-600'],
-                    ] as $idx => [$catTitle, $catDesc, $iconStyle])
+                        ['kebersihan', 'Kebersihan & Sirkulasi Udara', 'Bebas bau pesing & higienis', 'bg-teal-50 text-teal-600'],
+                        ['komunikasi', 'Laporan Foto & Video WA', 'Kejujuran & pembaruan berkala', 'bg-sky-50 text-sky-600'],
+                        ['kasih_sayang', 'Keramahan & Kasih Sayang', 'Sikap hangat & perhatian penuh', 'bg-orange-50 text-orange-500'],
+                        ['sop_pakan', 'SOP Pakan & Bebas Kandang', 'Jadwal makan tepat & ruang bebas', 'bg-emerald-50 text-emerald-600'],
+                    ] as [$subKey, $catTitle, $catDesc, $iconStyle])
                         <div class="rounded-2xl bg-[#F8FAFC] border border-slate-100 p-4 flex items-center justify-between gap-2">
                             <div class="flex items-center gap-3 min-w-0">
                                 <span class="w-9 h-9 rounded-xl {{ $iconStyle }} flex items-center justify-center font-bold text-xs shrink-0">✓</span>
@@ -143,6 +143,7 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-0.5 text-orange-400 text-sm shrink-0" data-subrating="5">
+                                <input type="hidden" name="sub_ratings[{{ $subKey }}]" value="{{ old('sub_ratings.' . $subKey, 5) }}" class="subrating-input">
                                 @for ($i = 1; $i <= 5; $i++)
                                     <button type="button" onclick="setSubRating(this, {{ $i }})" class="cursor-pointer hover:scale-110 transition">★</button>
                                 @endfor
@@ -187,7 +188,7 @@
                         <span class="text-lg text-orange-500 mb-1">📷</span>
                         <span class="text-xs font-extrabold text-slate-800">Tambah Foto</span>
                         <span class="text-[10px] text-slate-400">Pilih hingga 3 foto</span>
-                        <input type="file" accept=".jpg,.jpeg,.png" multiple onchange="previewMemoryPhotos(this)" class="sr-only">
+                        <input type="file" name="foto_kenangan[]" accept=".jpg,.jpeg,.png" multiple onchange="previewMemoryPhotos(this)" class="sr-only">
                     </label>
                 </div>
             </div>
@@ -239,6 +240,11 @@
 
     function setSubRating(btn, val) {
         const container = btn.parentElement;
+        const hiddenInput = container.querySelector('.subrating-input');
+        if (hiddenInput) {
+            hiddenInput.value = val;
+        }
+
         const buttons = container.querySelectorAll('button');
         buttons.forEach((b, idx) => {
             if (idx < val) {

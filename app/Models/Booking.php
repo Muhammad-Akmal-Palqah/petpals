@@ -13,7 +13,7 @@ class Booking extends Model
     use HasFactory;
 
     protected $fillable = [
-        'kode_reservasi',
+        'kode_booking',
         'owner_id',
         'caretaker_id',
         'pet_id',
@@ -21,14 +21,11 @@ class Booking extends Model
         'tgl_mulai',
         'tgl_selesai',
         'durasi_hari',
-        'tarif_harian',
+        'tarif_per_hari',
         'biaya_layanan',
         'total_biaya',
-        'komisi_platform',
-        'instruksi_khusus',
-        'kontak_darurat_nama',
-        'kontak_darurat_hp',
-        'status',
+        'catatan_khusus',
+        'status_reservasi',
     ];
 
     protected function casts(): array
@@ -37,10 +34,9 @@ class Booking extends Model
             'tgl_mulai' => 'date',
             'tgl_selesai' => 'date',
             'durasi_hari' => 'integer',
-            'tarif_harian' => 'decimal:2',
+            'tarif_per_hari' => 'decimal:2',
             'biaya_layanan' => 'decimal:2',
             'total_biaya' => 'decimal:2',
-            'komisi_platform' => 'decimal:2',
         ];
     }
 
@@ -59,14 +55,14 @@ class Booking extends Model
         return $this->belongsTo(Pet::class, 'pet_id');
     }
 
+    public function payment(): HasOne
+    {
+        return $this->hasOne(Payment::class, 'booking_id')->latestOfMany();
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class, 'booking_id');
-    }
-
-    public function latestPayment(): HasOne
-    {
-        return $this->hasOne(Payment::class, 'booking_id')->latestOfMany();
     }
 
     public function review(): HasOne

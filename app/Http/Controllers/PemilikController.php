@@ -8,11 +8,13 @@ use App\Models\Payment;
 use App\Models\Pet;
 use App\Models\Review;
 use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PemilikController extends Controller
@@ -28,14 +30,14 @@ class PemilikController extends Controller
             ->get();
 
         $counts = [
-            'SEMUA'               => $allBookings->count(),
-            'MENUNGGU_PERSETUJUAN'=> $allBookings->where('status_reservasi', 'MENUNGGU_PERSETUJUAN')->count(),
-            'DISETUJUI'           => $allBookings->where('status_reservasi', 'DISETUJUI')->count(),
-            'MENUNGGU_VERIFIKASI' => $allBookings->where('status_reservasi', 'MENUNGGU_VERIFIKASI')->count(),
-            'LUNAS'               => $allBookings->where('status_reservasi', 'LUNAS')->count(),
-            'BERLANGSUNG'         => $allBookings->where('status_reservasi', 'BERLANGSUNG')->count(),
-            'SELESAI'             => $allBookings->where('status_reservasi', 'SELESAI')->count(),
-            'DIBATALKAN'          => $allBookings->whereIn('status_reservasi', ['DIBATALKAN', 'DITOLAK'])->count(),
+            'SEMUA'                => $allBookings->count(),
+            'MENUNGGU_PERSETUJUAN' => $allBookings->where('status_reservasi', 'MENUNGGU_PERSETUJUAN')->count(),
+            'DISETUJUI'            => $allBookings->where('status_reservasi', 'DISETUJUI')->count(),
+            'MENUNGGU_VERIFIKASI'  => $allBookings->where('status_reservasi', 'MENUNGGU_VERIFIKASI')->count(),
+            'LUNAS'                => $allBookings->where('status_reservasi', 'LUNAS')->count(),
+            'BERLANGSUNG'          => $allBookings->where('status_reservasi', 'BERLANGSUNG')->count(),
+            'SELESAI'              => $allBookings->where('status_reservasi', 'SELESAI')->count(),
+            'DIBATALKAN'           => $allBookings->whereIn('status_reservasi', ['DIBATALKAN', 'DITOLAK'])->count(),
         ];
 
         $bookings = match ($statusFilter) {
@@ -57,15 +59,15 @@ class PemilikController extends Controller
     public function petsStore(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'nama'            => ['required', 'string', 'max:100'],
-            'jenis'           => ['required', 'in:Kucing,Anjing'],
-            'ras'             => ['nullable', 'string', 'max:100'],
-            'umur'            => ['nullable', 'string', 'max:50'],
-            'berat_badan'     => ['nullable', 'numeric', 'min:0.1', 'max:100'],
-            'status_vaksin'   => ['required', 'string', 'max:150'],
-            'pola_makan'      => ['required', 'string', 'max:500'],
-            'catatan_khusus'  => ['nullable', 'string', 'max:500'],
-            'foto'            => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'nama'           => ['required', 'string', 'max:100'],
+            'jenis'          => ['required', 'in:Kucing,Anjing'],
+            'ras'            => ['nullable', 'string', 'max:100'],
+            'umur'           => ['nullable', 'string', 'max:50'],
+            'berat_badan'    => ['nullable', 'numeric', 'min:0.1', 'max:100'],
+            'status_vaksin'  => ['required', 'string', 'max:150'],
+            'pola_makan'     => ['required', 'string', 'max:500'],
+            'catatan_khusus' => ['nullable', 'string', 'max:500'],
+            'foto'           => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
 
         $fotoPath = $request->hasFile('foto')
@@ -94,15 +96,15 @@ class PemilikController extends Controller
         abort_if($pet->user_id !== Auth::id(), 403);
 
         $validated = $request->validate([
-            'nama'            => ['required', 'string', 'max:100'],
-            'jenis'           => ['required', 'in:Kucing,Anjing'],
-            'ras'             => ['nullable', 'string', 'max:100'],
-            'umur'            => ['nullable', 'string', 'max:50'],
-            'berat_badan'     => ['nullable', 'numeric', 'min:0.1', 'max:100'],
-            'status_vaksin'   => ['required', 'string', 'max:150'],
-            'pola_makan'      => ['required', 'string', 'max:500'],
-            'catatan_khusus'  => ['nullable', 'string', 'max:500'],
-            'foto'            => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'nama'           => ['required', 'string', 'max:100'],
+            'jenis'          => ['required', 'in:Kucing,Anjing'],
+            'ras'            => ['nullable', 'string', 'max:100'],
+            'umur'           => ['nullable', 'string', 'max:50'],
+            'berat_badan'    => ['nullable', 'numeric', 'min:0.1', 'max:100'],
+            'status_vaksin'  => ['required', 'string', 'max:150'],
+            'pola_makan'     => ['required', 'string', 'max:500'],
+            'catatan_khusus' => ['nullable', 'string', 'max:500'],
+            'foto'           => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
 
         if ($request->hasFile('foto')) {
@@ -143,7 +145,11 @@ class PemilikController extends Controller
 
     public function bookingCreate(Request $request, Caretaker $caretaker): View|RedirectResponse
     {
-        abort_if($caretaker->status_verifikasi !== 'TERVERIFIKASI', 404);
+        abort_if(
+            $caretaker->status_verifikasi !== 'TERVERIFIKASI' ||
+            $caretaker->user?->status_akun !== 'AKTIF',
+            404
+        );
 
         $pets = Pet::where('user_id', Auth::id())->get();
         if ($pets->isEmpty()) {
@@ -172,28 +178,87 @@ class PemilikController extends Controller
 
     public function bookingStore(Request $request, Caretaker $caretaker): RedirectResponse
     {
-        abort_if($caretaker->status_verifikasi !== 'TERVERIFIKASI', 404);
+        abort_if(
+            $caretaker->status_verifikasi !== 'TERVERIFIKASI' ||
+            $caretaker->user?->status_akun !== 'AKTIF',
+            404
+        );
 
         $validated = $request->validate([
-            'pet_id'           => ['required', 'exists:pets,id'],
-            'jenis_layanan'    => ['required', 'in:MENGINAP,DAYCARE'],
-            'tgl_mulai'        => ['required', 'date', 'after_or_equal:today'],
-            'tgl_selesai'      => ['required', 'date', 'after_or_equal:tgl_mulai'],
-            'instruksi_obat'   => ['nullable', 'string', 'max:300'],
-            'jadwal_makan'     => ['nullable', 'string', 'max:200'],
-            'porsi_makan'      => ['nullable', 'string', 'max:200'],
-            'klinik_darurat'   => ['nullable', 'string', 'max:150'],
-            'wa_darurat'       => ['nullable', 'string', 'max:30'],
-            'catatan_emosional'=> ['nullable', 'string', 'max:500'],
+            'pet_id'            => ['required', 'exists:pets,id'],
+            'jenis_layanan'     => ['required', 'in:MENGINAP,DAYCARE'],
+            'tgl_mulai'         => ['required', 'date', 'after_or_equal:today'],
+            'tgl_selesai'       => ['required', 'date', 'after_or_equal:tgl_mulai'],
+            'instruksi_obat'    => ['nullable', 'string', 'max:300'],
+            'jadwal_makan'      => ['nullable', 'string', 'max:200'],
+            'porsi_makan'       => ['nullable', 'string', 'max:200'],
+            'klinik_darurat'    => ['nullable', 'string', 'max:150'],
+            'wa_darurat'        => ['nullable', 'string', 'max:30'],
+            'catatan_emosional' => ['nullable', 'string', 'max:500'],
         ]);
 
+        // 1. Validasi kepemilikan hewan peliharaan
         $pet = Pet::where('id', $validated['pet_id'])
             ->where('user_id', Auth::id())
             ->firstOrFail();
 
-        $start = Carbon::parse($validated['tgl_mulai']);
-        $end = Carbon::parse($validated['tgl_selesai']);
-        $durasi = max(1, $start->diffInDays($end));
+        // 2. Validasi kecocokan spesies hewan dengan ketentuan mitra pengasuh
+        $hewanDiterima = strtolower((string) $caretaker->hewan_diterima);
+        if ($hewanDiterima !== '' && ! str_contains($hewanDiterima, strtolower($pet->jenis))) {
+            return back()->withInput()->withErrors([
+                'pet_id' => "Mitra pengasuh ini hanya menerima {$caretaker->hewan_diterima} (tidak menerima {$pet->jenis}).",
+            ]);
+        }
+
+        // 3. Validasi ketersediaan jenis layanan (MENGINAP / DAYCARE)
+        $layananTersedia = strtoupper((string) $caretaker->jenis_layanan);
+        if ($layananTersedia !== '' && ! str_contains($layananTersedia, $validated['jenis_layanan'])) {
+            return back()->withInput()->withErrors([
+                'jenis_layanan' => "Mitra pengasuh ini belum membuka layanan {$validated['jenis_layanan']}.",
+            ]);
+        }
+
+        $start = Carbon::parse($validated['tgl_mulai'])->startOfDay();
+        $end = Carbon::parse($validated['tgl_selesai'])->startOfDay();
+
+        // 4. Cek bentrok jadwal untuk anabul yang sama pada rentang tanggal tersebut
+        $petOverlap = Booking::where('pet_id', $pet->id)
+            ->whereIn('status_reservasi', ['MENUNGGU_PERSETUJUAN', 'DISETUJUI', 'MENUNGGU_VERIFIKASI', 'LUNAS', 'BERLANGSUNG'])
+            ->whereDate('tgl_mulai', '<=', $end->toDateString())
+            ->whereDate('tgl_selesai', '>=', $start->toDateString())
+            ->exists();
+
+        if ($petOverlap) {
+            return back()->withInput()->withErrors([
+                'tgl_mulai' => "{$pet->nama} sudah memiliki jadwal penitipan aktif yang bertabrakan pada tanggal tersebut.",
+            ]);
+        }
+
+        // 5. Cek ketersediaan kapasitas maksimal hunian cage-free pengasuh per hari
+        $kapasitasMaks = max(1, (int) ($caretaker->kapasitas_maks ?? 3));
+        $activeBookings = Booking::where('caretaker_id', $caretaker->id)
+            ->whereIn('status_reservasi', ['DISETUJUI', 'MENUNGGU_VERIFIKASI', 'LUNAS', 'BERLANGSUNG'])
+            ->whereDate('tgl_mulai', '<=', $end->toDateString())
+            ->whereDate('tgl_selesai', '>=', $start->toDateString())
+            ->get(['tgl_mulai', 'tgl_selesai']);
+
+        foreach (CarbonPeriod::create($start, $end) as $day) {
+            $occupiedCount = $activeBookings->filter(function ($b) use ($day) {
+                return Carbon::parse($b->tgl_mulai)->startOfDay()->lte($day)
+                    && Carbon::parse($b->tgl_selesai)->startOfDay()->gte($day);
+            })->count();
+
+            if ($occupiedCount >= $kapasitasMaks) {
+                return back()->withInput()->withErrors([
+                    'tgl_mulai' => 'Slot hunian cage-free mitra pengasuh penuh pada tanggal ' . $day->translatedFormat('d M Y') . '.',
+                ]);
+            }
+        }
+
+        // 6. Kalkulasi durasi & biaya di server (DAYCARE dihitung inklusif hari, MENGINAP per malam/hari)
+        $durasi = $validated['jenis_layanan'] === 'DAYCARE'
+            ? ($start->diffInDays($end) + 1)
+            : max(1, $start->diffInDays($end));
 
         $tarifHarian = (float) $caretaker->tarif_harian;
         $biayaLayanan = 15000;
@@ -204,9 +269,11 @@ class PemilikController extends Controller
             !empty($validated['jadwal_makan']) ? 'Jadwal Makan: ' . $validated['jadwal_makan'] . (!empty($validated['porsi_makan']) ? ' (' . $validated['porsi_makan'] . ')' : '') : null,
             !empty($validated['klinik_darurat']) ? 'Vet Darurat: ' . $validated['klinik_darurat'] . (!empty($validated['wa_darurat']) ? ' [' . $validated['wa_darurat'] . ']' : '') : null,
             !empty($validated['catatan_emosional']) ? 'Catatan Perilaku: ' . $validated['catatan_emosional'] : null,
-        ])->filter()->implode(" | ");
+        ])->filter()->implode(' | ');
 
-        $kodeBooking = 'PET-' . date('ym') . '-BD' . str_pad((string) random_int(1, 99), 2, '0', STR_PAD_LEFT);
+        do {
+            $kodeBooking = 'PET-' . date('ym') . '-BD' . strtoupper(Str::random(4));
+        } while (Booking::where('kode_booking', $kodeBooking)->exists());
 
         Booking::create([
             'kode_booking'     => $kodeBooking,
@@ -231,7 +298,7 @@ class PemilikController extends Controller
     public function bookingShow(Booking $booking): View
     {
         abort_if($booking->owner_id !== Auth::id(), 403);
-        $booking->load(['caretaker.user', 'caretaker.photos', 'pet', 'payment', 'review']);
+        $booking->load(['caretaker.user', 'caretaker.photos', 'pet', 'payment', 'payments', 'review']);
 
         return view('pemilik.bookings.show', compact('booking'));
     }
@@ -253,7 +320,7 @@ class PemilikController extends Controller
     public function paymentCreate(Booking $booking): View|RedirectResponse
     {
         abort_if($booking->owner_id !== Auth::id(), 403);
-        $booking->load(['caretaker.user', 'pet', 'payment']);
+        $booking->load(['caretaker.user', 'pet', 'payment', 'payments']);
 
         if (!in_array($booking->status_reservasi, ['DISETUJUI', 'DITOLAK', 'MENUNGGU_VERIFIKASI'], true)) {
             return redirect()->route('pemilik.bookings.show', $booking);
@@ -266,6 +333,11 @@ class PemilikController extends Controller
     {
         abort_if($booking->owner_id !== Auth::id(), 403);
 
+        if (!in_array($booking->status_reservasi, ['DISETUJUI', 'DITOLAK', 'MENUNGGU_VERIFIKASI'], true)) {
+            return redirect()->route('pemilik.bookings.show', $booking)
+                ->with('warning', 'Status reservasi saat ini tidak memerlukan unggah bukti pembayaran.');
+        }
+
         $validated = $request->validate([
             'metode_pembayaran' => ['required', 'in:QRIS,TRANSFER'],
             'bukti_bayar'       => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
@@ -274,16 +346,14 @@ class PemilikController extends Controller
         $path = $request->file('bukti_bayar')->store('payments', 'public');
 
         DB::transaction(function () use ($booking, $validated, $path) {
-            Payment::updateOrCreate(
-                ['booking_id' => $booking->id],
-                [
-                    'metode_pembayaran' => $validated['metode_pembayaran'],
-                    'nominal'           => $booking->total_biaya,
-                    'bukti_bayar_path'  => $path,
-                    'status_verifikasi' => 'MENUNGGU',
-                    'catatan_admin'     => null,
-                ]
-            );
+            Payment::create([
+                'booking_id'        => $booking->id,
+                'metode_pembayaran' => $validated['metode_pembayaran'],
+                'nominal'           => $booking->total_biaya,
+                'bukti_bayar_path'  => $path,
+                'status_verifikasi' => 'MENUNGGU',
+                'catatan_admin'     => null,
+            ]);
 
             $booking->update(['status_reservasi' => 'MENUNGGU_VERIFIKASI']);
         });
@@ -308,24 +378,45 @@ class PemilikController extends Controller
         abort_if($booking->status_reservasi !== 'SELESAI', 403);
 
         $validated = $request->validate([
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'ulasan' => ['required', 'string', 'min:10', 'max:1000'],
+            'rating'          => ['required', 'integer', 'min:1', 'max:5'],
+            'ulasan'          => ['required', 'string', 'min:10', 'max:1000'],
+            'foto_kenangan'   => ['nullable', 'array', 'max:3'],
+            'foto_kenangan.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'sub_ratings'     => ['nullable', 'array'],
+            'sub_ratings.*'   => ['integer', 'min:1', 'max:5'],
         ]);
 
-        DB::transaction(function () use ($booking, $validated) {
+        $savedPhotos = [];
+        if ($request->hasFile('foto_kenangan')) {
+            foreach (array_slice($request->file('foto_kenangan'), 0, 3) as $photo) {
+                $savedPhotos[] = $photo->store('reviews', 'public');
+            }
+        }
+
+        $existingReview = $booking->review;
+        $subRatings = $validated['sub_ratings'] ?? ($existingReview?->sub_ratings ?? []);
+        if (! empty($savedPhotos)) {
+            $subRatings['photos'] = $savedPhotos;
+        }
+
+        DB::transaction(function () use ($booking, $validated, $savedPhotos, $subRatings, $existingReview) {
             Review::updateOrCreate(
                 ['booking_id' => $booking->id],
                 [
-                    'rating' => $validated['rating'],
-                    'ulasan' => $validated['ulasan'],
+                    'rating'      => $validated['rating'],
+                    'ulasan'      => $validated['ulasan'],
+                    'foto_path'   => $savedPhotos[0] ?? ($existingReview?->foto_path),
+                    'sub_ratings' => $subRatings,
                 ]
             );
 
-            $avgRating = Review::whereHas('booking', fn ($q) => $q->where('caretaker_id', $booking->caretaker_id))
-                ->avg('rating');
+            $avgRating = Review::whereHas('booking', function ($q) use ($booking) {
+                $q->where('caretaker_id', $booking->caretaker_id)
+                  ->where('status_reservasi', 'SELESAI');
+            })->avg('rating');
 
-            if ($avgRating) {
-                $booking->caretaker->update(['rating_rata' => round((float) $avgRating, 1)]);
+            if ($avgRating !== null) {
+                $booking->caretaker->update(['rating_rata' => round((float) $avgRating, 2)]);
             }
         });
 

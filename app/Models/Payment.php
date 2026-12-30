@@ -19,8 +19,15 @@ class Payment extends Model
         'catatan_admin',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'nominal' => 'decimal:2',
+        ];
+    }
+
     public function booking(): BelongsTo
     {
-        return $this->belongsTo(Booking::class);
+        return $this->belongsTo(Booking::class, 'booking_id');
     }
 }

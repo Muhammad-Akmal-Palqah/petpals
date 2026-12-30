@@ -383,7 +383,7 @@
                                 </div>
 
                                 <p class="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed">
-                                    {{ $caretaker->bio }}
+                                    {{ $caretaker->bio ?: ($caretaker->deskripsi ?? 'Rumah asri bebas kandang dengan pengawasan penuh kasih sayang.') }}
                                 </p>
                             </div>
                         </div>
@@ -399,7 +399,7 @@
                             </div>
 
                             <a
-                                href="{{ route('caretakers.index', ['kecamatan' => $caretaker->kecamatan]) }}"
+                                href="{{ route('caretakers.show', $caretaker) }}"
                                 class="px-4 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-sm transition"
                             >
                                 Lihat Profil
@@ -559,7 +559,11 @@
                 </h2>
             </div>
             <div class="text-xs sm:text-sm font-bold text-slate-700">
-                <span class="text-orange-500">★★★★★</span> 4.9/5 dari 1.400+ penitipan selesai
+                @if ($reviews->isNotEmpty())
+                    <span class="text-orange-500">★</span> {{ number_format($reviews->avg('rating'), 1) }}/5 dari {{ $reviews->count() }} ulasan transaksi selesai
+                @else
+                    <span class="text-teal-600">✓</span> 100% Ulasan Terverifikasi dari Penitipan Selesai
+                @endif
             </div>
         </div>
 
@@ -576,61 +580,23 @@
                     </div>
                     <div class="flex items-center gap-3 pt-4 border-t border-slate-200/60">
                         <div class="w-9 h-9 rounded-full bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center">
-                            {{ strtoupper(substr($review->booking->owner->nama, 0, 2)) }}
+                            {{ strtoupper(substr($review->booking->owner->nama ?? 'PP', 0, 2)) }}
                         </div>
                         <div>
-                            <p class="text-xs font-extrabold text-slate-900">{{ $review->booking->owner->nama }}</p>
-                            <p class="text-[11px] text-slate-500">Pemilik {{ $review->booking->pet->nama }} ({{ $review->booking->pet->spesies }})</p>
+                            <p class="text-xs font-extrabold text-slate-900">{{ $review->booking->owner->nama ?? 'Pet Parent Bandung' }}</p>
+                            <p class="text-[11px] text-slate-500">Pemilik {{ $review->booking->pet->nama ?? 'Anabul' }} ({{ $review->booking->pet->jenis ?? 'Hewan Peliharaan' }})</p>
                         </div>
                     </div>
                 </div>
             @empty
-                <div class="rounded-3xl bg-[#F8FAFC] p-7 border border-slate-100 flex flex-col justify-between">
-                    <div>
-                        <div class="text-orange-500 text-sm mb-3">★★★★★</div>
-                        <p class="text-sm text-slate-700 leading-relaxed mb-5">
-                            "Baru pertama kali nitipin Mochi tanpa kandang di daerah Buah Batu. Pengasuhnya telaten banget kirim video tiap pagi dan sore lewat WhatsApp!"
-                        </p>
+                <div class="md:col-span-3 rounded-3xl bg-[#F8FAFC] p-8 sm:p-10 border border-slate-100 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center mx-auto mb-3 text-lg font-bold">
+                        ★
                     </div>
-                    <div class="flex items-center gap-3 pt-4 border-t border-slate-200/60">
-                        <div class="w-9 h-9 rounded-full bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center">AP</div>
-                        <div>
-                            <p class="text-xs font-extrabold text-slate-900">Akmal Palqah</p>
-                            <p class="text-[11px] text-slate-500">Pemilik Mochi • Buah Batu, Bandung</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="rounded-3xl bg-[#F8FAFC] p-7 border border-slate-100 flex flex-col justify-between">
-                    <div>
-                        <div class="text-orange-500 text-sm mb-3">★★★★★</div>
-                        <p class="text-sm text-slate-700 leading-relaxed mb-5">
-                            "Biasanya kalau masuk pet hotel biasa anjingku langsung mogok makan karena stres lihat kandang. Di PetPals dia malah betah main di halaman rumput."
-                        </p>
-                    </div>
-                    <div class="flex items-center gap-3 pt-4 border-t border-slate-200/60">
-                        <div class="w-9 h-9 rounded-full bg-teal-100 text-teal-700 font-bold text-xs flex items-center justify-center">KR</div>
-                        <div>
-                            <p class="text-xs font-extrabold text-slate-900">Kiara Evi</p>
-                            <p class="text-[11px] text-slate-500">Pemilik Bruno • Dago, Bandung</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="rounded-3xl bg-[#F8FAFC] p-7 border border-slate-100 flex flex-col justify-between">
-                    <div>
-                        <div class="text-orange-500 text-sm mb-3">★★★★★</div>
-                        <p class="text-sm text-slate-700 leading-relaxed mb-5">
-                            "Alur reservasinya jelas, biaya dihitung transparan di awal, dan instruksi pemberian vitamin kucingku diikuti persis sesuai catatan."
-                        </p>
-                    </div>
-                    <div class="flex items-center gap-3 pt-4 border-t border-slate-200/60">
-                        <div class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-bold text-xs flex items-center justify-center">SH</div>
-                        <div>
-                            <p class="text-xs font-extrabold text-slate-900">Sheva Haizatul</p>
-                            <p class="text-[11px] text-slate-500">Pemilik Cleo • Lengkong, Bandung</p>
-                        </div>
-                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900 mb-1">Belum Ada Ulasan Transaksi Selesai</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                        Ulasan asli dari pemilik hewan akan otomatis tampil di sini setelah transaksi penitipan berstatus selesai.
+                    </p>
                 </div>
             @endforelse
         </div>

@@ -476,7 +476,7 @@
 
                                         <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-[11px] font-extrabold text-slate-800 shadow-xs">
                                             <span class="text-orange-500">★</span> {{ number_format($caretaker->rating_rata, 1) }}
-                                            <span class="text-slate-400 font-medium">({{ max($caretaker->bookings_count, 12) }} ulasan)</span>
+                                            <span class="text-slate-400 font-medium">({{ $caretaker->reviews_count ?? 0 }} ulasan)</span>
                                         </div>
                                     </div>
 
@@ -487,7 +487,7 @@
                                             ✓ Host Terverifikasi KTP/KTM • {{ $caretaker->alamat }}
                                         </p>
                                         <p class="text-xs text-slate-600 leading-relaxed line-clamp-2 mb-3.5">
-                                            {{ $caretaker->deskripsi ?? 'Rumah asri bebas kandang dengan pengawasan penuh kasih sayang, sirkulasi udara segar, serta laporan foto & video rutin via WhatsApp.' }}
+                                            {{ $caretaker->deskripsi ?: ($caretaker->bio ?? 'Rumah asri bebas kandang dengan pengawasan penuh kasih sayang, sirkulasi udara segar, serta laporan foto & video rutin via WhatsApp.') }}
                                         </p>
 
                                         {{-- Facility & Pet Tags --}}

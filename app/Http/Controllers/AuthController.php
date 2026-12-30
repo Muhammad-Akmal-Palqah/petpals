@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Caretaker;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
@@ -57,9 +59,12 @@ class AuthController extends Controller
         return $this->redirectByRole($user);
     }
 
-    public function showRegister(): View
+    public function showRegister(Request $request): View
     {
-        return view('auth.register');
+        $roleParam = strtoupper((string) $request->query('role', 'PEMILIK'));
+        $defaultRole = in_array($roleParam, ['PEMILIK', 'PENGASUH'], true) ? $roleParam : 'PEMILIK';
+
+        return view('auth.register', compact('defaultRole'));
     }
 
     public function register(Request $request): RedirectResponse
@@ -93,14 +98,36 @@ class AuthController extends Controller
             $cleanPhone = '0' . $cleanPhone;
         }
 
-        $user = User::create([
-            'nama' => $validated['nama'],
-            'email' => $validated['email'],
-            'no_hp' => $cleanPhone,
-            'password' => Hash::make($validated['password']),
-            'role' => $validated['role'],
-            'status_akun' => 'AKTIF',
-        ]);
+        $user = DB::transaction(function () use ($validated, $cleanPhone) {
+            $newUser = User::create([
+                'nama' => $validated['nama'],
+                'email' => $validated['email'],
+                'no_hp' => $cleanPhone,
+                'password' => Hash::make($validated['password']),
+                'role' => $validated['role'],
+                'status_akun' => 'AKTIF',
+            ]);
+
+            if ($newUser->role === 'PENGASUH') {
+                Caretaker::create([
+                    'user_id' => $newUser->id,
+                    'bio' => 'Hunian rumahan sejuk 100% bebas kandang di Bandung dengan laporan foto dan video harian via WhatsApp.',
+                    'deskripsi' => 'Hunian rumahan sejuk 100% bebas kandang di Bandung dengan laporan foto dan video harian via WhatsApp.',
+                    'alamat' => 'Alamat lengkap belum diatur',
+                    'kota' => 'Kota Bandung',
+                    'kecamatan' => 'Dago & Coblong',
+                    'tarif_harian' => 85000,
+                    'kapasitas_maks' => 3,
+                    'fasilitas' => 'Bebas Kandang 24J, Update WA Harian',
+                    'hewan_diterima' => 'Kucing & Anjing',
+                    'jenis_layanan' => 'DAYCARE,MENGINAP',
+                    'status_verifikasi' => 'MENUNGGU',
+                    'rating_rata' => 5.00,
+                ]);
+            }
+
+            return $newUser;
+        });
 
         Auth::login($user);
         $request->session()->regenerate();
